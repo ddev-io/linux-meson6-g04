@@ -20,6 +20,10 @@
 #include <linux/of_platform.h>
 #include <asm/mach/arch.h>
 
+#ifdef CONFIG_MESON6_G04_SUSPEND
+void __init meson6_g04_map_suspend_firmware(void);
+#endif
+
 #define MESON6_WDT_PHYS		0xc1109900
 #define MESON6_WDT_SIZE		0x8
 #define MESON6_WDT_TC		0x0
@@ -94,4 +98,7 @@ DT_MACHINE_START(MESON, "Amlogic Meson platform")
 	.l2c_aux_val	= 0,
 	.l2c_aux_mask	= ~0,
 	.init_early	= meson_init_early,
+#ifdef CONFIG_MESON6_G04_SUSPEND
+	.map_io		= meson6_g04_map_suspend_firmware,
+#endif
 MACHINE_END

@@ -6,5 +6,6 @@ obj-$(CONFIG_ION) += compat_ion.o
 endif
 
 obj-$(CONFIG_ION_DUMMY) += ion_dummy_driver.o
+obj-$(CONFIG_ION_MESON6_G04) += ion_meson6_g04.o
 obj-$(CONFIG_ION_TEGRA) += tegra/
 

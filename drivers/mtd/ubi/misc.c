@@ -20,6 +20,7 @@
 
 /* Here we keep miscellaneous functions which are used all over the UBI code */
 
+#include <linux/sched.h>
 #include "ubi.h"
 
 /**
@@ -85,6 +86,7 @@ int ubi_check_volume(struct ubi_device *ubi, int vol_id)
 				err = 1;
 			break;
 		}
+		cond_resched();
 	}
 
 	vfree(buf);

@@ -666,6 +666,12 @@ config KEYBOARD_CROS_EC
 	  To compile this driver as a module, choose M here: the
 	  module will be called cros_ec_keyb.
 
+config KEYBOARD_MESON6_G04
+	tristate "Meson6 G04 power and volume keys"
+	depends on OF && HAS_IOMEM
+	help
+	  Enable the hardware keys on the Amlogic G04 (VB100a Pro).
+
 config KEYBOARD_CAP11XX
 	tristate "Microchip CAP11XX based touch sensors"
 	depends on OF && I2C

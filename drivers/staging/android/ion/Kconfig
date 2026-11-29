@@ -27,6 +27,13 @@ config ION_DUMMY
 	  one doesn't have access to hardware drivers that
 	  use ION.
 
+config ION_MESON6_G04
+	bool "ION system heap for Meson6 G04"
+	depends on ION && ARCH_MESON && OF
+	help
+	  Expose the standard ION system heap for DMA-BUF sharing on the
+	  Meson6 G04 board.
+
 config ION_TEGRA
 	tristate "Ion for Tegra"
 	depends on ARCH_TEGRA && ION

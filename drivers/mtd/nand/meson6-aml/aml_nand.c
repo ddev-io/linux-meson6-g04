@@ -1664,11 +1664,21 @@ static void aml_platform_adjust_timing(struct aml_nand_chip *aml_chip)
 		time_mode, bus_cycle, adjust, start_cycle, end_cycle, sys_time/10, sys_time%10);
 }
 
+static bool g04_android_ubi_layout;
+
+static int __init g04_android_ubi_layout_setup(char *value)
+{
+	g04_android_ubi_layout = !strcmp(value, "1");
+	return 1;
+}
+__setup("g04.android_ubi_layout=", g04_android_ubi_layout_setup);
+
 static int aml_nand_add_partition(struct aml_nand_chip *aml_chip)
 {
 	struct mtd_info *mtd = &aml_chip->mtd;
 	struct aml_nand_platform *plat = aml_chip->platform;
 	struct mtd_partition *parts = plat->platform_nand_data.chip.partitions;
+	struct mtd_partition android_parts[5];
 	u64 cursor, wanted, good_blocks;
 	unsigned int i, nr = plat->platform_nand_data.chip.nr_partitions;
 
@@ -1688,6 +1698,25 @@ static int aml_nand_add_partition(struct aml_nand_chip *aml_chip)
 	    !aml_chip->aml_nandenv_info ||
 	    !aml_chip->aml_nandenv_info->env_valid)
 		return -EINVAL;
+
+	/* The existing env/BBT parser has already validated the G349 table.
+	 * Expose the Android map only for the explicitly selected boot profile.
+	 * The pre-boot partitions retain the same mapping of good eraseblocks.
+	 */
+	if (g04_android_ubi_layout) {
+		if (mtd->size != 16ULL * SZ_1G ||
+		    mtd->writesize != SZ_32K || mtd->erasesize != SZ_8M ||
+		    parts[2].size != SZ_32M || parts[3].size != SZ_32M ||
+		    strcmp(parts[nr - 1].name, "NFTL_Part") ||
+		    parts[nr - 1].size != MTDPART_SIZ_FULL) {
+			pr_err("G04 NAND: incompatible geometry for Android UBI layout\n");
+			return -EINVAL;
+		}
+		memcpy(android_parts, parts, 4 * sizeof(*parts));
+		android_parts[4] = parts[nr - 1];
+		parts = android_parts;
+		nr = ARRAY_SIZE(android_parts);
+	}
 
 	/* Match the stock mapping: boot copies, then two reserved env blocks.
 	 * Only the CRC-checked BBT is consulted. Never repair or rescan markers.
@@ -1726,6 +1755,13 @@ static int aml_nand_add_partition(struct aml_nand_chip *aml_chip)
 			cursor += mtd->erasesize;
 		}
 		parts[i].size = cursor - parts[i].offset;
+	}
+	if (g04_android_ubi_layout) {
+		if (parts[nr - 1].offset != 112ULL * SZ_1M) {
+			pr_err("G04 NAND: Android UBI start differs from the 112 MiB plan\n");
+			return -EINVAL;
+		}
+		pr_info("G04 NAND: expanded NFTL_Part for Android UBI\n");
 	}
 	pr_info("G349 NAND: %u writable partitions from validated layout; no automatic repair\n", nr);
 	return add_mtd_partitions(mtd, parts, nr);

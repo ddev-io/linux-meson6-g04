@@ -22,6 +22,13 @@ config MESON6_G04_RAW_BOOT_DTB
 	  LZMA uImage, so early head.S supplies the fixed address where the
 	  recovery packer places meson6-g04.dtb.
 
+config MESON6_G04_SUSPEND
+	bool "G04 suspend using the bootloader APPF firmware"
+	depends on MACH_MESON6 && SUSPEND
+	help
+	  Register suspend-to-RAM on the G04 when its vendor bootloader
+	  has loaded the expected ARM power firmware into reserved DDR.
+
 config MACH_MESON8
 	bool "Amlogic Meson8 SoCs support"
 	default ARCH_MESON

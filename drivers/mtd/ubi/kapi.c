@@ -28,6 +28,11 @@
 #include <asm/div64.h>
 #include "ubi.h"
 
+static bool skip_system_crc;
+module_param(skip_system_crc, bool, 0444);
+MODULE_PARM_DESC(skip_system_crc,
+		 "Skip the first-open CRC scan for the system volume on NFTL_Part");
+
 /**
  * ubi_do_get_device_info - get information about UBI device.
  * @ubi: UBI device description object
@@ -197,7 +202,16 @@ struct ubi_volume_desc *ubi_open_volume(int ubi_num, int vol_id, int mode)
 	mutex_lock(&ubi->ckvol_mutex);
 	if (!vol->checked) {
 		/* This is the first open - check the volume */
-		err = ubi_check_volume(ubi, vol_id);
+		if (skip_system_crc && mode == UBI_READONLY &&
+		    vol->vol_type == UBI_STATIC_VOLUME &&
+		    !strcmp(ubi->mtd->name, "NFTL_Part") &&
+		    !strcmp(vol->name, "system")) {
+			ubi_msg(ubi, "skipping first-open CRC scan for volume %s",
+				vol->name);
+			err = 0;
+		} else {
+			err = ubi_check_volume(ubi, vol_id);
+		}
 		if (err < 0) {
 			mutex_unlock(&ubi->ckvol_mutex);
 			ubi_close_volume(desc);
