@@ -6,7 +6,7 @@
 #include <linux/io.h>
 #include <linux/memblock.h>
 #include <linux/moduleparam.h>
-#include <linux/of.h>
+#include <linux/of_fdt.h>
 #include <linux/sizes.h>
 #include <linux/suspend.h>
 #include <asm/cacheflush.h>
@@ -47,7 +47,8 @@ void __init meson6_g04_map_suspend_firmware(void)
 		.type = MT_MEMORY_RWX_NONCACHED,
 	};
 
-	if (!of_machine_is_compatible("ddev-io,meson6-g04"))
+	/* ARM calls map_io before the device tree has been unflattened. */
+	if (!of_flat_dt_is_compatible(of_get_flat_dt_root(), "ddev-io,meson6-g04"))
 		return;
 	for_each_memblock(memory, region) {
 		if (region->base < G04_APPF_BASE + SZ_1M &&
