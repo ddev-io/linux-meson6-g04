@@ -1,0 +1,51 @@
+name: Build G04 TWRP screen console kernel
+
+on:
+  push:
+    branches: [codex/g04-twrp-console]
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc libc6-i386 lib32z1
+          git -c advice.detachedHead=false clone --quiet --depth 1 \
+            --branch android-4.4.4_r2 \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-eabi-4.6 \
+            "$RUNNER_TEMP/arm-eabi-4.6"
+          echo "CROSS_COMPILE=$RUNNER_TEMP/arm-eabi-4.6/bin/arm-eabi-" >> "$GITHUB_ENV"
+          echo 'ARCH=arm' >> "$GITHUB_ENV"
+
+      - name: Build TWRP kernel with framebuffer console
+        run: |
+          mkdir -p out
+          cp .github/g04-twrp-console.config out/.config
+          scripts/config --file out/.config --enable VT_CONSOLE --enable FRAMEBUFFER_CONSOLE
+          make O=out olddefconfig
+          grep -Fx 'CONFIG_VT_CONSOLE=y' out/.config
+          grep -Fx 'CONFIG_FRAMEBUFFER_CONSOLE=y' out/.config
+          grep -Fx 'CONFIG_FB_SIMPLE=y' out/.config
+          grep -Fx 'CONFIG_INITRAMFS_SOURCE=""' out/.config
+          make -j"$(nproc)" O=out HOSTCFLAGS='-O2 -Wall -fcommon' Image
+          cp out/.config out/build.config
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g04-twrp-console-kernel
+          path: |
+            out/arch/arm/boot/Image
+            out/System.map
+            out/build.config
+          if-no-files-found: error
+          retention-days: 3
